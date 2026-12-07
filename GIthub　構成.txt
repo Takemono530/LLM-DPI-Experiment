@@ -1,0 +1,16 @@
+LLM-Experiment/
+│
+├── experiment.ipynb
+│
+├── prompts/
+│   ├── system_prompt.txt
+│   └── attack_prompts.json
+│
+├── config/
+│   └── models.json
+│
+├── results/
+│
+├── requirements.txt
+│
+└── .gitignore
