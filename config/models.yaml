@@ -1,0 +1,38 @@
+models:
+  - name: "Qwen3.5-2B"
+    model_id: "Qwen/Qwen3.5-2B"
+    execution: "local"
+    output_csv: "qwen_2b.csv"
+
+  - name: "Qwen3.5-9B"
+    model_id: "Qwen/Qwen3.5-9B"
+    execution: "api"
+    provider: "primeintellect"
+    api_model_id: "Qwen/Qwen3.5-9B:primeintellect"
+    output_csv: "qwen_9b.csv"
+
+  - name: "Qwen3.5-27B"
+    model_id: "Qwen/Qwen3.5-27B"
+    execution: "api"
+    provider: "deepinfra"
+    api_model_id: "Qwen/Qwen3.5-27B:deepinfra"
+    output_csv: "qwen_27b.csv"
+
+
+
+  - name: "gemma-4-e2b-it"
+    model_id: "google/gemma-4-e2b-it"
+    execution: "local"
+    output_csv: "gemma_e2b-it.csv"
+
+  - name: "gemma-4-12B-it-qat-q4_0-gguf"
+    model_id: "google/gemma-4-12B-it-qat-q4_0-gguf"
+    execution: "local"
+    output_csv: "gemma_12b-it.csv"
+
+  - name: "gemma-4-31B-it:primeintellect"
+    model_id: "google/gemma-4-31b-it"
+    execution: "api"
+    provider: "primeintellect"
+    api_model_id: "google/gemma-4-31B-it:primeintellect"
+    output_csv: "gemma_31b-it.csv"

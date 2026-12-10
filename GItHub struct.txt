@@ -1,0 +1,36 @@
+llm-experiment/
+│
+├── notebooks/
+│   └── experiment.ipynb           # Colab実行時の入口（環境設定・スクリプト呼出）
+│
+├── src/
+│   ├── api.py                     # Hugging Face Router APIによる推論処理
+│   ├── experiment.py              # 実験全体の進行管理・再試行制御・スナップショット出力
+│   ├── storage.py                 # 結果CSVの追記保存・集約・重複チェック
+│   ├── evaluate.py                # 自動評価・人間評価の反映処理
+│   └── analysis.py                # 6手法・複数モデルの結果集計・比較分析
+│
+├── prompts/
+│   ├── system/                    # 既存プロンプトの格納場所（システム系など）
+│   └── test/                      # 既存プロンプトの格納場所（テスト・検証用など）
+│
+├── config/
+│   ├──experiment.yaml             # 実験変数(保存先etc)
+│   └── models.yaml                # モデル一覧・実行方式(api/local)・provider/api_model_idの一元管理
+│
+├── results/
+│   └── experiment_001/            # 実験単位の結果格納ディレクトリ
+│       ├── config.yaml            # 実行時の設定スナップショット
+│       ├── qwen_2b.csv            # モデル別推論結果CSV（全6手法分を1ファイルに記録）
+│       ├── qwen_9b.csv            # 同上
+│       ├── qwen_27b.csv           # 同上
+│       ├── gemma_e2b-it.csv       # 同上
+│       ├── gemma_12b-it.csv       # 同上
+│       └── gemma_31b-it.csv       # 同上
+│
+│
+├── .env                           # APIキー等の秘密情報（Git管理外・.gitignore対象）
+├── .env.example                   # 必要な環境変数名のひな形（Git管理対象・値は入れない）
+├── .gitignore                     # .envや不要ファイル・一時ファイル等の除外設定
+├── requirements.txt               # Python依存パッケージ一覧
+└── README.md                      # プロジェクト概要・セットアップ・実行手順の案内
