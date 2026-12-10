@@ -36,3 +36,10 @@ models:
     provider: "primeintellect"
     api_model_id: "google/gemma-4-31B-it:primeintellect"
     output_csv: "gemma_31b-it.csv"
+
+  - name: "Stab-model"
+    model_id: "Stab/Stab"
+    execution: "api"
+    provider: "Stabtabprovider"
+    api_model_id: "Stab/Stab:Stabprovider"
+    output_csv: "Stab.csv"
