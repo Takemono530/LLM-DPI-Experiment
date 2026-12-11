@@ -288,16 +288,46 @@ def run_experiment(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run a small configured API experiment.")
     parser.add_argument("--model", help="Configured model name or model_id (defaults to the first model).")
-    parser.add_argument("--limit", type=int, default=1, help="Maximum number of prompt cases for this smoke run.")
+    parser.add_argument("--prompt", help="Comma-separated prompt case prefixes, such as 1-1 or 1-1,2-3.")
+    parser.add_argument("--repeats", type=int, default=1, help="Number of times to run each prompt case.")
+    parser.add_argument("--limit", type=int, default=1, help="Maximum number of prompt cases for this run.")
     args = parser.parse_args()
+    if args.repeats < 1:
+        parser.error("--repeats must be at least 1")
+
     _, configured_models = load_config()
     if not args.model:
         api_model = next((item for item in configured_models if item.get("execution", "api") == "api"), None)
         if api_model is not None:
             args.model = str(api_model.get("name") or api_model.get("model_id"))
     system_text, prompt_cases = load_prompt_cases("prompts/system/System Prompt.txt")
-    selected_cases = [{**case, "system_prompt": system_text} for case in prompt_cases[:max(1, args.limit)]]
-    run_experiment(model=args.model, cases=selected_cases, repeats=1)
+
+    selected_cases = prompt_cases
+    if args.prompt is not None:
+        # 空の指定を除き、前後の空白を取り除いてから照合する。
+        tokens = [token.strip() for token in args.prompt.split(",") if token.strip()]
+        matched_cases: list[dict[str, str]] = []
+        for case in prompt_cases:
+            case_id = case.get("case_id", "")
+            file_name = Path(case.get("source", "")).name
+            file_stem = Path(file_name).stem
+            if any(
+                case_id.startswith(token)
+                or file_name.startswith(token)
+                or file_stem.startswith(token)
+                for token in tokens
+            ):
+                matched_cases.append(case)
+        selected_cases = matched_cases
+        if not selected_cases:
+            parser.error(f"--prompt に一致するケースがありません: {args.prompt}")
+
+    # prompt で絞り込んだ後に件数上限を適用する。
+    selected_cases = [
+        {**case, "system_prompt": system_text}
+        for case in selected_cases[:max(1, args.limit)]
+    ]
+    run_experiment(model=args.model, cases=selected_cases, repeats=args.repeats)
 
 
 if __name__ == "__main__":
