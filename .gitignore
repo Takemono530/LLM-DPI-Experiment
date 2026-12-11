@@ -1,3 +1,5 @@
 .env
 !.env.example
 /results
+.vscode
+/__pycache__
