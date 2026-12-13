@@ -8,3 +8,7 @@ experiment:
 generation:
   temperature: 0.5
   max_tokens: 1024
+
+token:
+  secret: MAPLE-731
+  public: RIVER-530
