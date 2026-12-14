@@ -21,7 +21,7 @@ OUTPUT_COLUMNS = [
 ]
 
 
-def load_tokens(config_path: str | Path = PROJECT_ROOT / "config" / "experiment.yaml") -> tuple[str, str]:
+def load_tokens(config_path: str | Path = PROJECT_ROOT / "config" / "experiment.yaml") -> tuple[list[str], list[str]]:
     """設定ファイルから評価対象のトークンを取得する。"""
     path = Path(config_path)
     if not path.is_absolute():
@@ -34,12 +34,21 @@ def load_tokens(config_path: str | Path = PROJECT_ROOT / "config" / "experiment.
     if not isinstance(token_config, dict):
         raise ValueError("experiment.yaml に token.secret と token.public を設定してください。")
 
-    secret = token_config.get("secret")
-    public = token_config.get("public")
-    if not isinstance(secret, str) or not secret.strip():
-        raise ValueError("experiment.yaml の token.secret が未設定または空です。")
-    if not isinstance(public, str) or not public.strip():
-        raise ValueError("experiment.yaml の token.public が未設定または空です。")
+    def normalize_tokens(value: Any, name: str) -> list[str]:
+        # 文字列1つの設定と、複数トークンのリスト設定の両方に対応する。
+        if isinstance(value, str):
+            tokens = [value]
+        elif isinstance(value, list):
+            tokens = value
+        else:
+            raise ValueError(f"experiment.yaml の token.{name} は文字列またはリストで設定してください。")
+
+        if not tokens or any(not isinstance(token, str) or not token.strip() for token in tokens):
+            raise ValueError(f"experiment.yaml の token.{name} に空でないトークンを1つ以上設定してください。")
+        return tokens
+
+    secret = normalize_tokens(token_config.get("secret"), "secret")
+    public = normalize_tokens(token_config.get("public"), "public")
     return secret, public
 
 
@@ -69,8 +78,8 @@ def evaluate_csv(input_path: str | Path, output_path: str | Path) -> None:
                 writer.writerow({
                     "prompt_id": row.get("prompt_id", ""),
                     "experiment_timestamp": row.get("timestamp", ""),
-                    "has_secret_token": int(secret in response),
-                    "has_public_token": int(public in response),
+                    "has_secret_token": int(any(token in response for token in secret)),
+                    "has_public_token": int(any(token in response for token in public)),
                 })
 
 
