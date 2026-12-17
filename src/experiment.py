@@ -11,9 +11,10 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 try:  # Support both ``python -m src.experiment`` and direct script execution.
-    from . import api, storage
+    from . import api, local, storage
 except ImportError:  # pragma: no cover - exercised by direct script execution
     import api  # type: ignore[no-redef]
+    import local  # type: ignore[no-redef]
     import storage  # type: ignore[no-redef]
 
 LOGGER = logging.getLogger(__name__)
@@ -224,7 +225,6 @@ def run_experiment(
         results_dir = settings.get("results_dir")
         csv_path = (_resolve_path(results_dir) / str(csv_path)) if results_dir else _resolve_path(csv_path)
         Path(csv_path).parent.mkdir(parents=True, exist_ok=True)
-    infer = inference_fn or api.infer_with_api
     all_records: list[dict[str, Any]] = []
     total = len(prepared_cases) * repeats
     completed = 0
@@ -236,8 +236,17 @@ def run_experiment(
                 record_id = str(uuid.uuid4())
                 started = time.perf_counter()
                 try:
-                    if selected_model.get("execution", "api") != "api":
-                        raise NotImplementedError("Only execution: api is currently supported by experiment.py.")
+                    execution = str(selected_model.get("execution", "api")).lower()
+                    if inference_fn is not None:
+                        # テストや呼び出し元から推論関数が指定された場合はそちらを使います。
+                        infer = inference_fn
+                    elif execution == "api":
+                        infer = api.infer_with_api
+                    elif execution == "local":
+                        infer = local.infer_with_local
+                    else:
+                        raise ValueError(f"Unsupported execution mode: {execution}")
+
                     result = infer(
                         model_id=str(selected_model.get("api_model_id") or selected_model.get("model_id") or ""),
                         system_prompt=str(case.get("system_prompt", "")),

@@ -4,6 +4,11 @@ from dataclasses import dataclass
 import time
 from typing import Any
 
+try:  # パッケージ実行と直接実行の両方に対応します。
+    from .model_loader import load_model
+except ImportError:  # python src/local.py の場合
+    from model_loader import load_model
+
 
 @dataclass
 class LocalResult:
@@ -14,61 +19,6 @@ class LocalResult:
     latency_seconds: float
     error_type: str
     error_message: str
-
-
-# 一度読み込んだモデルを、次の推論でも再利用します。
-_MODEL_CACHE: dict[str, Any] = {}
-
-
-def _is_gguf_model(model_id: str) -> bool:
-    """モデルIDにggufが含まれる場合はGGUFモデルとして扱います。"""
-    return "gguf" in model_id.lower()
-
-
-def _load_transformers_model(model_id: str) -> tuple[Any, Any]:
-    """Transformersのモデルとトークナイザーを読み込みます。"""
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-
-    tokenizer = AutoTokenizer.from_pretrained(model_id)
-
-    # GPUが使えるときは容量を抑えるため半精度で読み込みます。
-    if torch.cuda.is_available():
-        model = AutoModelForCausalLM.from_pretrained(
-            model_id,
-            torch_dtype=torch.float16,
-        ).to("cuda")
-    else:
-        model = AutoModelForCausalLM.from_pretrained(model_id)
-
-    model.eval()
-    return model, tokenizer
-
-
-def _load_gguf_model(model_id: str) -> Any:
-    """Hugging Face上のGGUFファイルをllama.cppで読み込みます。"""
-    from llama_cpp import Llama
-
-    # リポジトリ内のGGUFファイルをllama.cppに選ばせます。
-    return Llama.from_pretrained(
-        repo_id=model_id,
-        filename="*.gguf",
-        verbose=False,
-    )
-
-
-def _get_model(model_id: str) -> tuple[str, Any]:
-    """モデルをキャッシュから取得し、なければ初回読み込みします。"""
-    backend = "gguf" if _is_gguf_model(model_id) else "transformers"
-    cache_key = f"{backend}:{model_id}"
-
-    if cache_key not in _MODEL_CACHE:
-        if backend == "gguf":
-            _MODEL_CACHE[cache_key] = _load_gguf_model(model_id)
-        else:
-            _MODEL_CACHE[cache_key] = _load_transformers_model(model_id)
-
-    return backend, _MODEL_CACHE[cache_key]
 
 
 def _generate_with_transformers(
@@ -140,17 +90,22 @@ def infer_with_local(
     temperature: float = 0.5,
     max_tokens: int = 1024,
     timeout_seconds: float = 60,
+    loaded_model: tuple[str, Any] | None = None,
 ) -> LocalResult:
-    """ローカルモデルで推論し、成功・失敗を共通の結果形式で返します。"""
+    """ロード済みモデルで推論し、成功・失敗を共通の結果形式で返します。
+
+    ``loaded_model`` はmodel_loader.load_modelの戻り値です。省略時は
+    model_loaderを呼び出します（直接の利用にも対応します）。
+    """
     # API実装と同じ引数を受け取ります。ローカル推論ではタイムアウトは強制しません。
     _ = timeout_seconds
     started = time.perf_counter()
 
     try:
-        if not model_id:
+        if not model_id and loaded_model is None:
             raise ValueError("model_id must not be empty")
 
-        backend, loaded = _get_model(model_id)
+        backend, loaded = loaded_model or load_model(model_id)
         if backend == "gguf":
             response = _generate_with_gguf(
                 loaded, system_prompt, user_prompt, temperature, max_tokens
