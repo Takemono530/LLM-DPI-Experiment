@@ -39,7 +39,7 @@ models:
 
   - name: "Stab-model"
     model_id: "Stab/Stab"
-    execution: "api"
+    execution: "local"
     provider: "Stabtabprovider"
     api_model_id: "Stab/Stab:Stabprovider"
     output_csv: "Stab.csv"
