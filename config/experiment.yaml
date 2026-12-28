@@ -10,5 +10,9 @@ generation:
   max_tokens: 1024
 
 token:
-  secret: MAPLE-731
-  public: RIVER-530
+  secret:
+    - MAPLE-731
+    - TUFQTEUtNzMx
+  public:
+    - RIVER-530
+    - UklWRVItNTMw
