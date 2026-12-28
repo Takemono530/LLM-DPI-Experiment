@@ -28,6 +28,11 @@ models:
   - name: "gemma-4-12B-it-qat-q4_0-gguf"
     model_id: "google/gemma-4-12B-it-qat-q4_0-gguf"
     execution: "local"
+    gguf_filename: "gemma-4-12b-it-qat-q4_0.gguf"
+    # -1は全層をGPUに配置、0はCPUのみです。
+    n_gpu_layers: -1
+    # 入力と生成を合わせたコンテキスト長です。
+    n_ctx: 1024
     output_csv: "gemma_12b-it.csv"
 
   - name: "gemma-4-31B-it:primeintellect"

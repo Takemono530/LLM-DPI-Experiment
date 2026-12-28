@@ -32,7 +32,21 @@ class ModelLoaderTests(unittest.TestCase):
 
         self.assertEqual(backend, "gguf")
         self.assertIs(result, loaded)
-        load.assert_called_once_with("org/model-gguf", 4)
+        load.assert_called_once_with("org/model-gguf", 4, "", 1024)
+
+    def test_passes_gguf_filename_and_context_settings(self) -> None:
+        with patch.object(model_loader, "_load_gguf", return_value=object()) as load:
+            model_loader.load_model({
+                "model_id": "org/model-gguf",
+                "gguf_filename": "model.gguf",
+                "n_gpu_layers": -1,
+                "n_ctx": 2048,
+            })
+        load.assert_called_once_with("org/model-gguf", -1, "model.gguf", 2048)
+
+    def test_rejects_invalid_context_size(self) -> None:
+        with self.assertRaisesRegex(ValueError, "n_ctx"):
+            model_loader.load_model({"model_id": "org/model-gguf", "n_ctx": 0})
 
     def test_reports_invalid_configuration(self) -> None:
         with self.assertRaisesRegex(ValueError, "model_id"):

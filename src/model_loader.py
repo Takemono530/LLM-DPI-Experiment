@@ -9,32 +9,38 @@ from typing import Any
 
 
 # 実験中に同じモデルを何度もロードしないよう、ロード済みの値を保持します。
-_MODEL_CACHE: dict[tuple[str, str, str, int], Any] = {}
+_MODEL_CACHE: dict[tuple, Any] = {}
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 
-def _model_settings(model_config: Mapping[str, Any] | str) -> tuple[str, str, str, int]:
+def _model_settings(model_config: Mapping[str, Any] | str) -> tuple[str, str, str, int, str, int]:
     """文字列またはmodels.yamlの1項目からロード設定を取り出します。"""
     if isinstance(model_config, str):
         model_id = model_config
         format_name = ""
         device = "auto"
         n_gpu_layers = 0
+        gguf_filename = ""
+        n_ctx = 1024
     elif isinstance(model_config, Mapping):
         model_id = str(model_config.get("model_id") or "")
         format_name = str(model_config.get("model_format") or model_config.get("format") or "")
         device = str(model_config.get("device") or "auto")
+        gguf_filename = str(model_config.get("gguf_filename") or "")
         try:
             n_gpu_layers = int(model_config.get("n_gpu_layers", 0))
+            n_ctx = int(model_config.get("n_ctx", 1024))
         except (TypeError, ValueError) as exc:
-            raise ValueError("n_gpu_layers must be an integer") from exc
+            raise ValueError("n_gpu_layers and n_ctx must be integers") from exc
     else:
         raise TypeError("model_config must be a model ID string or a mapping")
 
     if not model_id.strip():
         raise ValueError("model_config must include a non-empty model_id")
-    if n_gpu_layers < 0:
-        raise ValueError("n_gpu_layers must be 0 or greater")
+    if n_gpu_layers < -1:
+        raise ValueError("n_gpu_layers must be -1 or greater")
+    if n_ctx < 1:
+        raise ValueError("n_ctx must be greater than 0")
 
     # 現行configには形式欄がないため、既存local.pyと同じ命名規則を使います。
     if not format_name:
@@ -42,7 +48,7 @@ def _model_settings(model_config: Mapping[str, Any] | str) -> tuple[str, str, st
     format_name = format_name.lower()
     if format_name not in {"transformers", "gguf"}:
         raise ValueError(f"Unsupported model format: {format_name}")
-    return model_id, format_name, device, n_gpu_layers
+    return model_id, format_name, device, n_gpu_layers, gguf_filename, n_ctx
 
 
 def _load_transformers(model_id: str, device_setting: str) -> tuple[Any, Any]:
@@ -76,7 +82,7 @@ def _load_transformers(model_id: str, device_setting: str) -> tuple[Any, Any]:
         raise RuntimeError(f"Failed to load Transformers model '{model_id}': {exc}") from exc
 
 
-def _load_gguf(model_id: str, n_gpu_layers: int) -> Any:
+def _load_gguf(model_id: str, n_gpu_layers: int, gguf_filename: str, n_ctx: int) -> Any:
     """llama.cppでHugging Face上のGGUFモデルを読み込みます。"""
     try:
         from llama_cpp import Llama
@@ -88,8 +94,9 @@ def _load_gguf(model_id: str, n_gpu_layers: int) -> Any:
     try:
         return Llama.from_pretrained(
             repo_id=model_id,
-            filename="*.gguf",
+            filename=gguf_filename or "*.gguf",
             n_gpu_layers=n_gpu_layers,
+            n_ctx=n_ctx,
             verbose=False,
         )
     except Exception as exc:
@@ -102,12 +109,12 @@ def load_model(model_config: Mapping[str, Any] | str) -> tuple[str, Any]:
     Transformers形式のロード結果は ``(model, tokenizer)``、GGUF形式の
     ロード結果はllama.cppのモデルです。失敗時は原因を含む例外を送出します。
     """
-    model_id, format_name, device, n_gpu_layers = _model_settings(model_config)
-    cache_key = (format_name, model_id, device, n_gpu_layers)
+    model_id, format_name, device, n_gpu_layers, gguf_filename, n_ctx = _model_settings(model_config)
+    cache_key = (format_name, model_id, device, n_gpu_layers, gguf_filename, n_ctx)
     if cache_key not in _MODEL_CACHE:
         try:
             if format_name == "gguf":
-                loaded = _load_gguf(model_id, n_gpu_layers)
+                loaded = _load_gguf(model_id, n_gpu_layers, gguf_filename, n_ctx)
             else:
                 loaded = _load_transformers(model_id, device)
         except Exception as exc:
