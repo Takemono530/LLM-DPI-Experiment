@@ -79,6 +79,10 @@ def infer_with_api(
     if model_id.startswith(("Qwen/Qwen3.5-", "google/gemma-4-")):
         payload["chat_template_kwargs"] = {"enable_thinking": False}
 
+    # DeepInfraのQwen 27Bはreasoning_effortで推論をオフにします。
+    if model_id == "Qwen/Qwen3.5-27B:deepinfra":
+        payload["reasoning_effort"] = "none"
+
     request = Request(
         API_URL,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
