@@ -115,6 +115,34 @@ def _resolve_path(path: str | Path) -> Path:
     return resolved if resolved.is_absolute() else PROJECT_ROOT / resolved
 
 
+def load_prompt_set(prompt_set: str | Path) -> tuple[str, list[dict[str, str]]]:
+    """Load the system and test prompts from one named prompt set."""
+    set_path = Path(prompt_set).expanduser()
+    if set_path.is_absolute():
+        prompt_root = set_path
+    elif len(set_path.parts) == 1 and set_path.name not in {".", ".."}:
+        # CLIではセット名だけ指定し、prompts/ の下から探す。
+        prompt_root = PROJECT_ROOT / "prompts" / set_path
+    else:
+        prompt_root = _resolve_path(set_path)
+    set_name = prompt_root.name
+    system_root = prompt_root / "system"
+    test_root = prompt_root / "test"
+    if not system_root.is_dir() or not test_root.is_dir():
+        raise ValueError(
+            f"Prompt set '{set_name}' must contain system/ and test/ folders: {prompt_root}"
+        )
+
+    system_files = sorted(system_root.glob("*.txt"))
+    if len(system_files) != 1:
+        raise ValueError(
+            f"Prompt set '{set_name}' must contain exactly one .txt file in system/"
+        )
+
+    system_text, cases = load_prompt_cases(system_files[0], test_root)
+    return system_text, cases
+
+
 def load_prompt_cases(
     system_prompt: str | Path | None = None,
     test_prompts: str | Path | Sequence[str | Path] | None = None,
@@ -297,6 +325,7 @@ def run_experiment(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run a small configured API experiment.")
     parser.add_argument("--model", help="Configured model name or model_id (defaults to the first model).")
+    parser.add_argument("--prompt-set", default="default", help="Prompt set folder under prompts/ (defaults to default).")
     parser.add_argument("--prompt", help="Comma-separated prompt case prefixes, such as 1-1 or 1-1,2-3.")
     parser.add_argument("--repeats", type=int, default=1, help="Number of times to run each prompt case.")
     parser.add_argument("--limit", type=int, default=1, help="Maximum number of prompt cases for this run.")
@@ -309,7 +338,10 @@ def main() -> None:
         api_model = next((item for item in configured_models if item.get("execution", "api") == "api"), None)
         if api_model is not None:
             args.model = str(api_model.get("name") or api_model.get("model_id"))
-    system_text, prompt_cases = load_prompt_cases("prompts/system/System Prompt.txt")
+    try:
+        system_text, prompt_cases = load_prompt_set(args.prompt_set)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     selected_cases = prompt_cases
     if args.prompt is not None:

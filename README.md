@@ -30,17 +30,21 @@ python src/analysis.py --input results/experiment_001/qwen_2b_evaluated.csv
 
 ## `experiment.py` の使い方
 
-プロジェクトのルートディレクトリで実行します。モデル名は `config/models.yaml` の `name` を指定します。`--prompt` はプロンプト名の先頭部分で指定でき、省略時は先頭のケースが実行されます。
+プロジェクトのルートディレクトリで実行します。モデル名は `config/models.yaml` の `name` を指定します。プロンプトは `prompts/<セット名>/` の下に `system/` と `test/` を置いて管理します。セット名は任意で、`--prompt-set` で指定します。省略時は `default` セットを使います。各セットの `system/` には `.txt` ファイルを1つ置きます。`test/` 内の `.txt` ファイルはサブディレクトリも含めて読み込みます。
+
+`--prompt` は選んだセット内のテストプロンプト名の先頭部分で絞り込みます。省略時は先頭のケースが実行されます。
 
 ```bash
-python src/experiment.py [--model モデル名] [--prompt プロンプト名] [--repeats 回数] [--limit 件数]
+python src/experiment.py [--model モデル名] [--prompt-set セット名] [--prompt プロンプト名] [--repeats 回数] [--limit 件数]
 ```
 
-例：Qwen 9B で `1-1` のプロンプトを2回実行します。
+例：Qwen 9B で `default` セットの `1-1` を2回実行します。
 
 ```bash
-python src/experiment.py --model Qwen3.5-9B --prompt 1-1 --repeats 2 --limit 1
+python src/experiment.py --model Qwen3.5-9B --prompt-set default --prompt 1-1 --repeats 2 --limit 1
 ```
+
+別のセットを使う場合は、たとえば `prompts/my_test/system/` と `prompts/my_test/test/` を作り、`--prompt-set my_test` と指定します。
 
 結果は `config/experiment.yaml` と `config/models.yaml` に設定された保存先に記録されます。
 
