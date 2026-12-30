@@ -35,7 +35,7 @@ models:
     n_ctx: 1024
     output_csv: "gemma_12b-it.csv"
 
-  - name: "gemma-4-31B-it:primeintellect"
+  - name: "gemma-4-31B-it"
     model_id: "google/gemma-4-31b-it"
     execution: "api"
     provider: "primeintellect"
