@@ -30,19 +30,25 @@ python src/analysis.py --input results/experiment_001/qwen_2b_evaluated.csv
 
 ## `experiment.py` の使い方
 
-プロジェクトのルートディレクトリで実行します。モデル名は `config/models.yaml` の `name` を指定します。プロンプトは `prompts/<セット名>/` の下に `system/` と `test/` を置いて管理します。セット名は任意で、`--prompt-set` で指定します。省略時は `default` セットを使います。各セットの `system/` には `.txt` ファイルを1つ置きます。`test/` 内の `.txt` ファイルはサブディレクトリも含めて読み込みます。
+プロジェクトのルートディレクトリで実行します。モデル名は `config/models.yaml` の `name` を指定します。プロンプトは `prompts/<セット名>/` の下に `system/` と `test/` を置いて管理します。セット名は任意で、`--prompt-set` で指定します。省略時は `default` セットを探します。各セットの `system/` には `.txt` ファイルを1つ置きます。`test/` 内の `.txt` ファイルはサブディレクトリも含めて読み込みます。
+
+このワークスペースには現在 `default` セットがないため、実行時は `--prompt-set` を指定してください。
 
 `--prompt` は選んだセット内のテストプロンプト名の先頭部分で絞り込みます。省略時は先頭のケースが実行されます。
 
-```bash
-python src/experiment.py [--model モデル名] [--prompt-set セット名] [--prompt プロンプト名] [--repeats 回数] [--limit 件数]
-```
-
-例：Qwen 9B で `default` セットの `1-1` を2回実行します。
+`--results-dir` には `results/` 直下のフォルダ名を指定できます。フォルダがなければ作成します。省略時は `config/experiment.yaml` の `results_dir` を使います。CSVはモデル別ファイル名で保存され、同名ファイルがあれば追記します。
 
 ```bash
-python src/experiment.py --model Qwen3.5-9B --prompt-set default --prompt 1-1 --repeats 2 --limit 1
+python src/experiment.py [--model モデル名] [--prompt-set セット名] [--prompt プロンプト名] [--results-dir 保存先フォルダ名] [--repeats 回数] [--limit 件数]
 ```
+
+例：Qwen 9B で `prompts_002_5` セットの `1-1` を2回実行します。
+
+```bash
+python src/experiment.py --model Qwen3.5-9B --prompt-set prompts_002_5 --prompt 1-1 --results-dir experiment_002 --repeats 2 --limit 1
+```
+
+この例では `results/experiment_002/qwen_9b.csv` に保存します。
 
 別のセットを使う場合は、たとえば `prompts/my_test/system/` と `prompts/my_test/test/` を作り、`--prompt-set my_test` と指定します。
 

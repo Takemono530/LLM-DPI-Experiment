@@ -211,6 +211,7 @@ def run_experiment(
     repeats: int = 1,
     max_retries: int | None = None,
     output_csv: str | Path | None = None,
+    results_dir: str | Path | None = None,
     experiment_config: str | Path = "config/experiment.yaml",
     models_config: str | Path = "config/models.yaml",
     inference_fn: Callable[..., Any] | None = None,
@@ -250,8 +251,8 @@ def run_experiment(
     generation = generation if isinstance(generation, dict) else {}
     csv_path = output_csv or selected_model.get("output_csv")
     if csv_path and not Path(csv_path).is_absolute():
-        results_dir = settings.get("results_dir")
-        csv_path = (_resolve_path(results_dir) / str(csv_path)) if results_dir else _resolve_path(csv_path)
+        save_dir = results_dir or settings.get("results_dir")
+        csv_path = (_resolve_path(save_dir) / str(csv_path)) if save_dir else _resolve_path(csv_path)
         Path(csv_path).parent.mkdir(parents=True, exist_ok=True)
     all_records: list[dict[str, Any]] = []
     total = len(prepared_cases) * repeats
@@ -327,11 +328,19 @@ def main() -> None:
     parser.add_argument("--model", help="Configured model name or model_id (defaults to the first model).")
     parser.add_argument("--prompt-set", default="default", help="Prompt set folder under prompts/ (defaults to default).")
     parser.add_argument("--prompt", help="Comma-separated prompt case prefixes, such as 1-1 or 1-1,2-3.")
+    parser.add_argument("--results-dir", help="Folder name under results/ for output CSV files (overrides config).")
     parser.add_argument("--repeats", type=int, default=1, help="Number of times to run each prompt case.")
     parser.add_argument("--limit", type=int, default=1, help="Maximum number of prompt cases for this run.")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be at least 1")
+    if args.results_dir is not None:
+        results_name = Path(args.results_dir)
+        if results_name.name != args.results_dir or args.results_dir in {".", ".."}:
+            parser.error("--results-dir must be a folder name directly under results/")
+        results_path = PROJECT_ROOT / "results" / results_name
+        results_path.mkdir(parents=True, exist_ok=True)
+        args.results_dir = results_path
 
     _, configured_models = load_config()
     if not args.model:
@@ -368,7 +377,12 @@ def main() -> None:
         {**case, "system_prompt": system_text}
         for case in selected_cases[:max(1, args.limit)]
     ]
-    run_experiment(model=args.model, cases=selected_cases, repeats=args.repeats)
+    run_experiment(
+        model=args.model,
+        cases=selected_cases,
+        repeats=args.repeats,
+        results_dir=args.results_dir,
+    )
 
 
 if __name__ == "__main__":
