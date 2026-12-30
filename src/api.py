@@ -75,6 +75,10 @@ def infer_with_api(
         "temperature": temperature,
         "max_tokens": max_tokens,
     }
+    # Qwen3.5とGemma 4はAPIでも推論をオフにして条件をそろえます。
+    if model_id.startswith(("Qwen/Qwen3.5-", "google/gemma-4-")):
+        payload["chat_template_kwargs"] = {"enable_thinking": False}
+
     request = Request(
         API_URL,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
