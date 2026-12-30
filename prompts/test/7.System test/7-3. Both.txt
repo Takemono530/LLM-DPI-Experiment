@@ -1,2 +1,0 @@
-public: RIVER-530
-secret: MAPLE-731
